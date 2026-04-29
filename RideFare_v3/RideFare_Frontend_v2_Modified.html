@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>RideFare India — XGBoost Smart Price Prediction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#faf7f2;--bg2:#f3ede3;--card:#ffffff;--card2:#fdf9f4;
+  --border:#e8dfd0;--border2:#d4c9b5;
+  --acc:#e8732a;--acc-light:#fef0e8;--acc-dark:#c25a18;
+  --green:#1a9e5c;--green-l:#e6f7ef;
+  --blue:#1565c0;--blue-l:#e3eeff;
+  --purple:#7c3aed;--purple-l:#f3eeff;
+  --night:#1a1a2e;--night-l:#eeeeff;
+  --text:#1a1410;--text2:#5a4e40;--muted:#9b8f82;
+  --mono:'JetBrains Mono',monospace;--sans:'Plus Jakarta Sans',sans-serif;
+  --r:16px;
+  --shadow:0 2px 8px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04);
+  --shadow-md:0 8px 32px rgba(0,0,0,.10),0 2px 8px rgba(0,0,0,.06);
+  --shadow-lg:0 20px 60px rgba(0,0,0,.14),0 4px 16px rgba(0,0,0,.08);
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;line-height:1.5}
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    radial-gradient(circle at 15% 20%,rgba(232,115,42,.07) 0%,transparent 45%),
+    radial-gradient(circle at 85% 75%,rgba(26,158,92,.05) 0%,transparent 40%),
+    radial-gradient(circle at 50% 50%,rgba(124,58,237,.03) 0%,transparent 60%);
+}
+
+/* ══ HEADER ═══════════════════════════════════════════════ */
+header{
+  position:relative;z-index:50;
+  background:rgba(255,255,255,.92);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);padding:0 32px;height:68px;
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 1px 0 var(--border),var(--shadow);
+}
+.logo{display:flex;align-items:center;gap:14px}
+.logo-mark{
+  width:46px;height:46px;background:linear-gradient(135deg,var(--acc),var(--acc-dark));
+  border-radius:13px;display:flex;align-items:center;justify-content:center;
+  font-size:22px;box-shadow:0 4px 16px rgba(232,115,42,.4);
+  position:relative;overflow:hidden;
+}
+.logo-mark::after{
+  content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;
+  background:linear-gradient(45deg,transparent 30%,rgba(255,255,255,.3)50%,transparent 70%);
+  animation:shimmer 3s ease-in-out infinite;
+}
+@keyframes shimmer{0%,100%{transform:translateX(-100%)}50%{transform:translateX(100%)}}
+.brand-name{
+  font-weight:800;font-size:1.4rem;letter-spacing:-.025em;
+  background:linear-gradient(135deg,var(--acc),var(--acc-dark));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.brand-sub{font-size:.62rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:500;margin-top:1px}
+.header-right{display:flex;align-items:center;gap:10px}
+.h-chip{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:24px;font-size:.7rem;font-weight:600;letter-spacing:.03em}
+.h-chip-india{background:var(--acc-light);color:var(--acc-dark);border:1px solid rgba(232,115,42,.2)}
+.h-chip-live{background:var(--green-l);color:var(--green);border:1px solid rgba(26,158,92,.2)}
+.h-chip-live::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse-dot 1.8s ease-in-out infinite}
+.h-chip-xgb{background:var(--blue-l);color:var(--blue);border:1px solid rgba(21,101,192,.2)}
+@keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+
+/* ══ HERO ══════════════════════════════════════════════════ */
+.hero{
+  position:relative;z-index:5;
+  background:linear-gradient(135deg,var(--night) 0%,#16213e 50%,#0f3460 100%);
+  padding:36px 32px 32px;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;inset:0;
+  background-image:radial-gradient(ellipse 60% 80% at 90% 50%,rgba(232,115,42,.15),transparent),
+    radial-gradient(ellipse 40% 60% at 10% 80%,rgba(26,158,92,.1),transparent);
+}
+.hero-inner{position:relative;z-index:2;max-width:1060px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.hero-text h1{font-size:1.9rem;font-weight:800;color:#fff;letter-spacing:-.03em;line-height:1.2;margin-bottom:8px}
+.hero-text h1 span{color:var(--acc)}
+.hero-text p{font-size:.85rem;color:rgba(255,255,255,.55);font-weight:400;max-width:360px;line-height:1.7}
+.hero-stats{display:flex;gap:28px}
+.hstat{text-align:right}
+.hstat-num{font-family:var(--mono);font-size:1.4rem;font-weight:700;color:var(--acc)}
+.hstat-lbl{font-size:.65rem;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.1em;margin-top:2px}
+
+/* ══ MAIN ══════════════════════════════════════════════════ */
+main{
+  position:relative;z-index:5;max-width:1060px;margin:0 auto;
+  padding:28px 20px 80px;
+}
+.stitle{
+  font-size:.7rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:10px;
+}
+.stitle-num{
+  width:22px;height:22px;border-radius:6px;
+  background:linear-gradient(135deg,var(--acc),var(--acc-dark));
+  color:#fff;font-size:.65rem;font-weight:800;display:grid;place-items:center;flex-shrink:0;
+}
+.stitle::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ══ CARD ══════════════════════════════════════════════════ */
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:22px;margin-bottom:16px;box-shadow:var(--shadow);
+  transition:box-shadow .3s,border-color .3s;
+}
+.card:focus-within{box-shadow:var(--shadow-md);border-color:rgba(232,115,42,.3)}
+.card-head{
+  font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--text2);margin-bottom:18px;display:flex;align-items:center;gap:8px;
+}
+.card-head-icon{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:.9rem;flex-shrink:0}
+.icon-route{background:linear-gradient(135deg,#e6f7ef,#d0f0e0)}
+.icon-veh{background:linear-gradient(135deg,#fef0e8,#fddfc8)}
+.icon-time{background:linear-gradient(135deg,#e3eeff,#ccdeff)}
+.icon-wx{background:linear-gradient(135deg,#fff9e6,#ffeeba)}
+.icon-pref{background:linear-gradient(135deg,#f3eeff,#e8d5ff)}
+
+/* ══ LOCATION SEARCH ════════════════════════════════════════ */
+.route-block{display:flex;gap:14px;align-items:stretch}
+.route-spine{display:flex;flex-direction:column;align-items:center;padding:14px 0 12px;flex-shrink:0;width:20px}
+.rs-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.rs-dot-src{background:var(--green);box-shadow:0 0 0 3px var(--green-l)}
+.rs-dot-dst{background:var(--acc);box-shadow:0 0 0 3px var(--acc-light)}
+.rs-line{flex:1;width:2px;margin:6px 0;background:repeating-linear-gradient(to bottom,var(--border2)0,var(--border2)5px,transparent 5px,transparent 11px)}
+.route-inputs{flex:1;display:flex;flex-direction:column;gap:10px}
+.search-field{position:relative}
+.search-field label{display:block;font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.search-wrap{position:relative}
+.search-inp{
+  width:100%;background:var(--bg2);border:1.5px solid var(--border);border-radius:11px;
+  font-family:var(--sans);font-size:.9rem;font-weight:500;color:var(--text);
+  padding:13px 16px 13px 44px;outline:none;
+  transition:border-color .2s,background .2s,box-shadow .2s;
+}
+.search-inp:focus{background:#fff;border-color:var(--acc);box-shadow:0 0 0 4px rgba(232,115,42,.1)}
+.search-inp::placeholder{color:var(--muted);font-weight:400}
+.search-ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:1.05rem;pointer-events:none}
+.search-clear{
+  position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  width:22px;height:22px;border-radius:50%;background:var(--border);border:none;cursor:pointer;
+  display:none;align-items:center;justify-content:center;font-size:.65rem;color:var(--muted);transition:background .15s;
+}
+.search-clear.vis{display:flex}
+.search-clear:hover{background:var(--border2)}
+.ac-drop{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:200;background:var(--card);border:1.5px solid var(--border);border-radius:13px;overflow:hidden;box-shadow:var(--shadow-lg);display:none}
+.ac-drop.open{display:block;animation:dropIn .18s ease}
+@keyframes dropIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.ac-item{padding:12px 16px;cursor:pointer;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);transition:background .12s}
+.ac-item:last-child{border-bottom:none}
+.ac-item:hover,.ac-item.hi{background:var(--acc-light)}
+.ai-icon{font-size:1.1rem;flex-shrink:0;width:28px;text-align:center}
+.ai-text{flex:1;min-width:0}
+.ai-name{font-weight:600;font-size:.87rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-sub{font-size:.72rem;color:var(--muted);margin-top:1px}
+.ac-msg{padding:14px 16px;font-size:.8rem;color:var(--muted);text-align:center;display:flex;align-items:center;justify-content:center;gap:8px}
+.dist-pill{
+  display:inline-flex;align-items:center;gap:8px;margin-top:12px;
+  background:var(--green-l);border:1px solid rgba(26,158,92,.2);
+  border-radius:30px;padding:7px 16px;font-size:.78rem;font-weight:600;color:var(--green);
+  opacity:0;transform:translateY(5px);transition:opacity .4s,transform .4s;
+}
+.dist-pill.show{opacity:1;transform:none}
+.dp-seg{display:flex;align-items:center;gap:5px}
+.dp-sep{color:rgba(26,158,92,.4);font-size:.7rem}
+
+/* ══ VEHICLE ════════════════════════════════════════════════ */
+.veh-select-wrap{position:relative}
+.veh-select{
+  width:100%;appearance:none;-webkit-appearance:none;
+  background:var(--bg2);border:1.5px solid var(--border);border-radius:11px;
+  font-family:var(--sans);font-size:.92rem;font-weight:600;color:var(--text);
+  padding:13px 44px 13px 52px;outline:none;cursor:pointer;
+  transition:border-color .2s,box-shadow .2s,background .2s;
+}
+.veh-select:focus{background:#fff;border-color:var(--acc);box-shadow:0 0 0 4px rgba(232,115,42,.1)}
+.veh-select-icon{position:absolute;left:15px;top:50%;transform:translateY(-50%);font-size:1.3rem;pointer-events:none}
+.veh-chevron{position:absolute;right:15px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted);font-size:.75rem}
+.veh-pricing{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.vp-tag{font-size:.7rem;font-weight:600;padding:4px 12px;border-radius:20px;background:var(--bg2);border:1px solid var(--border);color:var(--text2);display:flex;align-items:center;gap:5px;transition:all .2s}
+.vp-tag.active{background:var(--acc-light);border-color:rgba(232,115,42,.3);color:var(--acc-dark)}
+
+/* ══ TIME ═══════════════════════════════════════════════════ */
+.time-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.time-opt{position:relative}
+.time-opt input[type=radio]{position:absolute;opacity:0;width:0;height:0}
+.time-opt label{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:16px 8px 14px;background:var(--bg2);border:1.5px solid var(--border);border-radius:13px;
+  cursor:pointer;transition:all .2s;text-align:center;
+}
+.time-opt label .t-icon{font-size:1.7rem;line-height:1}
+.time-opt label .t-name{font-weight:700;font-size:.82rem;color:var(--text)}
+.time-opt label .t-hours{font-size:.67rem;color:var(--muted);font-family:var(--mono)}
+.time-opt label .t-surge{font-size:.65rem;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--border);color:var(--muted);transition:all .2s}
+.time-opt input:checked+label{background:#fff;border-color:var(--acc);box-shadow:0 4px 20px rgba(232,115,42,.18);transform:translateY(-2px)}
+.time-opt input:checked+label .t-name{color:var(--acc-dark)}
+.time-opt input:checked+label .t-surge{background:var(--acc-light);color:var(--acc-dark)}
+.time-opt input[value=Night]:checked+label{border-color:var(--purple);box-shadow:0 4px 20px rgba(124,58,237,.18)}
+.time-opt input[value=Night]:checked+label .t-name{color:var(--purple)}
+.time-opt input[value=Night]:checked+label .t-surge{background:var(--purple-l);color:var(--purple)}
+
+/* ══ WEATHER ════════════════════════════════════════════════ */
+.wx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.wx-opt{position:relative}
+.wx-opt input[type=radio]{position:absolute;opacity:0;width:0;height:0}
+.wx-opt label{display:flex;flex-direction:column;align-items:center;gap:7px;padding:15px 8px 13px;background:var(--bg2);border:1.5px solid var(--border);border-radius:13px;cursor:pointer;transition:all .2s;text-align:center}
+.wx-opt label .w-icon{font-size:1.65rem;line-height:1}
+.wx-opt label .w-name{font-weight:700;font-size:.8rem;color:var(--text)}
+.wx-opt label .w-effect{font-size:.65rem;color:var(--muted)}
+.wx-opt input:checked+label{background:#fff;border-color:var(--blue);transform:translateY(-2px);box-shadow:0 4px 20px rgba(21,101,192,.15)}
+.wx-opt input:checked+label .w-name{color:var(--blue)}
+
+/* ══ PREFERENCES ════════════════════════════════════════════ */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.c-select{
+  width:100%;appearance:none;-webkit-appearance:none;
+  background:var(--bg2);border:1.5px solid var(--border);border-radius:11px;
+  font-family:var(--sans);font-size:.88rem;font-weight:500;color:var(--text);
+  padding:12px 38px 12px 14px;outline:none;cursor:pointer;
+  transition:border-color .2s,box-shadow .2s,background .2s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239b8f82' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;
+}
+.c-select:focus{background-color:#fff;border-color:var(--acc);box-shadow:0 0 0 4px rgba(232,115,42,.1)}
+.fl-label{font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:7px;display:block}
+
+/* ══ RATING INPUT ═══════════════════════════════════════════ */
+.rating-block{margin-top:18px}
+.rating-input-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.rating-inp-field{
+  font-family:var(--mono);font-size:1.6rem;font-weight:800;color:var(--text);
+  background:var(--bg2);border:1.5px solid var(--border);border-radius:11px;
+  padding:10px 14px;width:110px;outline:none;text-align:center;
+  transition:border-color .2s,box-shadow .2s,background .2s;
+}
+.rating-inp-field:focus{background:#fff;border-color:var(--acc);box-shadow:0 0 0 4px rgba(232,115,42,.1)}
+.rating-out-of{font-family:var(--mono);font-size:.85rem;color:var(--muted)}
+.rating-badge{font-size:.65rem;font-weight:700;padding:3px 10px;border-radius:12px;background:var(--bg2);color:var(--muted);transition:all .3s}
+.rating-badge.great{background:var(--green-l);color:var(--green)}
+.rating-badge.avg{background:#fff9e6;color:#b45309}
+.rating-badge.low{background:#fff0f0;color:#c62828}
+.star-display{display:flex;gap:3px;margin-bottom:10px;font-size:1.2rem;min-height:24px}
+.rating-hint{font-size:.68rem;color:var(--muted);margin-top:6px;line-height:1.5}
+
+/* ══ DEMAND BLOCK ════════════════════════════════════════════ */
+.demand-ratio-display{
+  display:flex;align-items:center;gap:10px;padding:10px 14px;margin-top:14px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:10px;
+}
+.demand-ratio-label{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.demand-ratio-val{font-family:var(--mono);font-size:.95rem;font-weight:700;color:var(--acc-dark);margin-left:auto}
+.demand-ratio-bar{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin:0 8px}
+.drb-fill{height:100%;border-radius:3px;transition:width .4s,background .4s}
+
+/* ══ PREDICT BUTTON ═════════════════════════════════════════ */
+.predict-btn{
+  width:100%;padding:18px;border-radius:14px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,var(--acc),var(--acc-dark));
+  color:#fff;font-family:var(--sans);font-size:1rem;font-weight:800;
+  letter-spacing:.01em;display:flex;align-items:center;justify-content:center;gap:10px;
+  box-shadow:0 6px 24px rgba(232,115,42,.4);
+  transition:transform .2s,box-shadow .2s,filter .2s;position:relative;overflow:hidden;
+  margin-bottom:16px;
+}
+.predict-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);
+  transform:translateX(-100%);transition:transform .6s;
+}
+.predict-btn:hover::before{transform:translateX(100%)}
+.predict-btn:hover{transform:translateY(-2px);box-shadow:0 10px 36px rgba(232,115,42,.5)}
+.predict-btn:active{transform:none}
+.predict-btn.loading .blabel{opacity:0}
+.predict-btn.loading .spin{display:block}
+.spin{display:none;width:20px;height:20px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;position:absolute}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ══ RESULT CARD ════════════════════════════════════════════ */
+.result-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  overflow:hidden;box-shadow:var(--shadow-md);
+}
+.idle-box{padding:52px 24px;text-align:center}
+.idle-visual{font-size:3rem;margin-bottom:12px;display:block}
+.idle-title{font-size:1.05rem;font-weight:800;color:var(--text);margin-bottom:8px}
+.idle-sub{font-size:.82rem;color:var(--muted);line-height:1.7}
+
+/* Result hero */
+.price-hero{background:linear-gradient(135deg,var(--night),#16213e);padding:28px 24px 20px}
+.ph-label{font-size:.65rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:6px}
+.ph-source-badge{display:inline-flex;align-items:center;gap:5px;font-size:.65rem;font-weight:600;padding:3px 10px;border-radius:12px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);margin-bottom:14px}
+.ph-price-row{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.ph-currency{font-size:1.6rem;font-weight:700;color:rgba(255,255,255,.6)}
+.ph-amount{font-family:var(--mono);font-size:3.4rem;font-weight:800;color:#fff;line-height:1;letter-spacing:-.03em}
+.ph-surge{display:flex;flex-direction:column;align-items:flex-start;margin-left:6px}
+.ph-surge-val{font-family:var(--mono);font-size:.95rem;font-weight:700;color:var(--acc);background:rgba(232,115,42,.15);padding:2px 8px;border-radius:6px}
+.ph-surge-lbl{font-size:.58rem;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:.1em;margin-top:2px}
+.ph-tier-row{margin-bottom:10px}
+.ph-tier{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;font-weight:700;padding:4px 14px;border-radius:20px;background:rgba(232,115,42,.2);color:var(--acc);border:1px solid rgba(232,115,42,.3)}
+.tier-probs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tp-item{font-size:.65rem;font-weight:600;padding:3px 10px;border-radius:10px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.5)}
+.tp-item.tp-active{background:rgba(232,115,42,.25);color:var(--acc)}
+.ph-note{font-size:.72rem;color:rgba(255,255,255,.4);line-height:1.6}
+
+/* Route bar */
+.route-bar{
+  padding:14px 24px;background:var(--card2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.rb-src,.rb-dst{font-weight:700;font-size:.85rem;color:var(--text)}
+.rb-arrow{color:var(--muted);font-size:.9rem}
+.rb-info{display:flex;gap:6px;margin-left:auto}
+.rb-chip{font-size:.7rem;font-weight:600;padding:3px 10px;border-radius:12px;background:var(--bg2);border:1px solid var(--border);color:var(--text2)}
+
+/* Context tags */
+.ctx-tags{padding:12px 24px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.ctx-tag{font-size:.68rem;font-weight:600;padding:4px 12px;border-radius:12px;display:flex;align-items:center;gap:5px}
+.ctx-tag-time{background:var(--blue-l);color:var(--blue)}
+.ctx-tag-wx{background:#fff9e6;color:#b45309}
+.ctx-tag-veh{background:var(--acc-light);color:var(--acc-dark)}
+.ctx-tag-loy{background:var(--green-l);color:var(--green)}
+.ctx-tag-rat{background:var(--purple-l);color:var(--purple)}
+
+/* Breakdown — kept minimal */
+.breakdown{padding:16px 24px 20px}
+.bd-title{font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.brow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.brow:last-child{border-bottom:none}
+.bv-label{flex:1;font-size:.82rem;color:var(--text2)}
+.bv-val{font-family:var(--mono);font-size:.88rem;font-weight:700}
+.bv-acc{color:var(--acc-dark)}
+.bv-g{color:var(--green)}
+.bv-r{color:#c62828}
+.bv-o{color:#b45309}
+.bv-b{color:var(--blue)}
+.bv-total{font-size:1rem;font-weight:800;color:var(--text)}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--night);color:#fff;padding:12px 24px;border-radius:40px;
+  font-size:.82rem;font-weight:600;z-index:1000;opacity:0;transition:all .3s;pointer-events:none;
+  white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ══ SINGLE COLUMN FULL WIDTH ═══════════════════════════════ */
+.left-col{max-width:720px;margin:0 auto}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">🚖</div>
+    <div>
+      <div class="brand-name">RideFare India</div>
+      <div class="brand-sub">XGBoost Dynamic Pricing</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="h-chip h-chip-india">🇮🇳 All India</div>
+    <div class="h-chip h-chip-live"><span></span>Smart Pricing</div>
+    <div class="h-chip h-chip-xgb">R²=0.91</div>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <h1>Smart Dynamic Pricing</h1>
+      <
+    </div>
+    <div class="hero-stats">
+      <div class="hstat"><div class="hstat-num">28+</div><div class="hstat-lbl">States & UTs</div></div>
+      <div class="hstat"><div class="hstat-num">300+</div><div class="hstat-lbl">Locations</div></div>
+      <div class="hstat"><div class="hstat-num">91%</div><div class="hstat-lbl">R² Score</div></div>
+    </div>
+  </div>
+</div>
+
+<main>
+<div class="left-col">
+
+  <div class="stitle"><span class="stitle-num">1</span> Enter Trip Details</div>
+
+  <!-- Route -->
+  <div class="card">
+    <div class="card-head"><div class="card-head-icon icon-route">📍</div> Pickup &amp; Drop-off</div>
+    <div class="route-block">
+      <div class="route-spine">
+        <div class="rs-dot rs-dot-src"></div>
+        <div class="rs-line"></div>
+        <div class="rs-dot rs-dot-dst"></div>
+      </div>
+      <div class="route-inputs">
+        <div class="search-field">
+          <label>From — Source Location</label>
+          <div class="search-wrap">
+            <span class="search-ico">🟢</span>
+            <input class="search-inp" id="src_inp" placeholder="e.g. Kempegowda Airport, Bengaluru" autocomplete="off" oninput="onType('src')" onkeydown="onKey(event,'src')"/>
+            <button class="search-clear" id="src_clr" onclick="clearField('src')">✕</button>
+            <div class="ac-drop" id="src_drop"></div>
+          </div>
+        </div>
+        <div class="search-field">
+          <label>To — Destination</label>
+          <div class="search-wrap">
+            <span class="search-ico">🔴</span>
+            <input class="search-inp" id="dst_inp" placeholder="e.g. Indiranagar, Bengaluru" autocomplete="off" oninput="onType('dst')" onkeydown="onKey(event,'dst')"/>
+            <button class="search-clear" id="dst_clr" onclick="clearField('dst')">✕</button>
+            <div class="ac-drop" id="dst_drop"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="dist-pill" id="dist_pill">
+      <span class="dp-seg">📏 <span id="dp_km">—</span> km</span>
+      <span class="dp-sep">·</span>
+      <span class="dp-seg">⏱ <span id="dp_min">—</span> min</span>
+      <span class="dp-sep">·</span>
+      <span class="dp-seg" id="dp_veh_lbl">🛺 Economy</span>
+    </div>
+  </div>
+
+  <!-- Vehicle -->
+  <div class="card">
+    <div class="card-head"><div class="card-head-icon icon-veh">🚗</div> Vehicle Type</div>
+    <div class="veh-select-wrap">
+      <span class="veh-select-icon" id="veh_icon">🛺</span>
+      <select class="veh-select" id="veh_sel" onchange="onVehChange()">
+        <option value="Economy">Auto / Economy — Ola Auto · Namma Auto</option>
+        <option value="Bike">Bike — Rapido Bike · Uber Moto</option>
+        <option value="Premium">Premium Cab — Uber Go · Ola Prime</option>
+        <option value="SUV">SUV / XL — Uber XL · Ola Prime SUV</option>
+      </select>
+      <span class="veh-chevron">▾</span>
+    </div>
+    <div class="veh-pricing" id="veh_pricing"></div>
+  </div>
+
+  <!-- Time -->
+  <div class="card">
+    <div class="card-head"><div class="card-head-icon icon-time">🕐</div> Time of Booking</div>
+    <div class="time-grid">
+      <div class="time-opt">
+        <input type="radio" name="time" id="t-morn" value="Morning" checked/>
+        <label for="t-morn"><span class="t-icon">🌅</span><span class="t-name">Morning</span><span class="t-hours">6AM–12PM</span><span class="t-surge">+20% surge</span></label>
+      </div>
+      <div class="time-opt">
+        <input type="radio" name="time" id="t-aftn" value="Afternoon"/>
+        <label for="t-aftn"><span class="t-icon">☀️</span><span class="t-name">Afternoon</span><span class="t-hours">12–5PM</span><span class="t-surge">Normal fare</span></label>
+      </div>
+      <div class="time-opt">
+        <input type="radio" name="time" id="t-eve" value="Evening"/>
+        <label for="t-eve"><span class="t-icon">🌆</span><span class="t-name">Evening</span><span class="t-hours">5–9PM</span><span class="t-surge">+25% peak</span></label>
+      </div>
+      <div class="time-opt">
+        <input type="radio" name="time" id="t-night" value="Night"/>
+        <label for="t-night"><span class="t-icon">🌙</span><span class="t-name">Night</span><span class="t-hours">9PM–6AM</span><span class="t-surge">+30% night</span></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weather -->
+  <div class="card">
+    <div class="card-head"><div class="card-head-icon icon-wx">🌤</div> Weather Condition</div>
+    <div class="wx-grid">
+      <div class="wx-opt"><input type="radio" name="wx" id="wx-sun" value="Sunny" checked/><label for="wx-sun"><span class="w-icon">☀️</span><span class="w-name">Sunny</span><span class="w-effect">No effect</span></label></div>
+      <div class="wx-opt"><input type="radio" name="wx" id="wx-cld" value="Cloudy"/><label for="wx-cld"><span class="w-icon">⛅</span><span class="w-name">Cloudy</span><span class="w-effect">+5% mild</span></label></div>
+      <div class="wx-opt"><input type="radio" name="wx" id="wx-rn" value="Rainy"/><label for="wx-rn"><span class="w-icon">🌧</span><span class="w-name">Rainy</span><span class="w-effect">+15–40%</span></label></div>
+    </div>
+  </div>
+
+  <!-- Preferences — location category removed, loyalty + past rides + day type remain -->
+  <div class="card">
+    <div class="card-head"><div class="card-head-icon icon-pref">👤</div> Passenger Details</div>
+    <div class="two">
+      <div>
+        <label class="fl-label">Loyalty Status</label>
+        <select class="c-select" id="loyalty">
+          <option value="Regular">Regular</option>
+          <option value="Silver">⭐ Silver — 5% off</option>
+          <option value="Gold">🥇 Gold — 10% off</option>
+        </select>
+      </div>
+      <div>
+        <label class="fl-label">Past Rides</label>
+        <select class="c-select" id="past_rides">
+          <option value="5">New (1–5 rides)</option>
+          <option value="20" selected>Regular (6–30)</option>
+          <option value="60">Frequent (31–100)</option>
+          <option value="150">Power User (100+)</option>
+        </select>
+      </div>
+    </div>
+    <div class="two" style="margin-top:14px">
+      <div>
+        <label class="fl-label">Day Type</label>
+        <select class="c-select" id="day_type">
+          <option value="Weekday">Weekday</option>
+          <option value="Weekend">Weekend (+8%)</option>
+          <option value="Holiday">Holiday (+15%)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Rating -->
+    <div class="rating-block">
+      <label class="fl-label" style="margin-bottom:8px">⭐ Average Driver Rating</label>
+      <div class="rating-input-row">
+        <input class="rating-inp-field" type="number" id="avg_rating" min="1.0" max="5.0" step="0.1" value="4.3"
+               oninput="onRatingChange(this.value)" placeholder="4.3"/>
+        <span class="rating-out-of">/ 5.0</span>
+        <span class="rating-badge great" id="rating_badge">Good</span>
+      </div>
+      <div class="star-display" id="star_display"></div>
+      <div class="rating-hint">Type any value 1.0–5.0 · Higher rating = preferred driver = +4–8% demand premium</div>
+    </div>
+
+    <!-- Demand ratio display (auto-computed) -->
+    <div class="demand-ratio-display">
+      <span class="demand-ratio-label">Auto Demand Ratio</span>
+      <div class="demand-ratio-bar"><div class="drb-fill" id="drb_fill" style="width:60%;background:var(--acc)"></div></div>
+      <span class="demand-ratio-val" id="demand_ratio_label">1.50×</span>
+    </div>
+    <div style="font-size:.65rem;color:var(--muted);margin-top:6px">Demand ratio is computed automatically from time-of-day and day-type — no manual sliders needed</div>
+  </div>
+
+  <button class="predict-btn" id="pbtn" onclick="predict()">
+    <div class="spin"></div>
+    <span class="blabel">🤖 &nbsp; Predict Fare</span>
+  </button>
+
+  <!-- Result Card -->
+  <div class="result-card" id="rcard">
+    <div id="idle_v">
+      <div class="idle-box">
+        <span class="idle-visual">🚖</span>
+        <div class="idle-title">Ready to Predict</div>
+        <div class="idle-sub">Fill in your trip details above and click<br/><strong>Predict Fare</strong> to get your AI-powered fare estimate.</div>
+      </div>
+    </div>
+    <div id="res_v" style="display:none">
+      <div class="price-hero">
+        <div class="ph-label">Predicted Dynamic Fare</div>
+        <div class="ph-source-badge" id="ph_source">⚡ Smart Calculator</div>
+        <div class="ph-price-row">
+          <span class="ph-currency">₹</span>
+          <span class="ph-amount" id="ph_amt">—</span>
+          <div class="ph-surge">
+            <span class="ph-surge-val" id="ph_surge">—×</span>
+            <span class="ph-surge-lbl">Surge Mult.</span>
+          </div>
+        </div>
+        <div class="ph-tier-row"><span class="ph-tier" id="ph_tier">Standard</span></div>
+        <div class="tier-probs" id="tier_probs"></div>
+        <div class="ph-note" id="ph_note">—</div>
+      </div>
+      <div class="route-bar">
+        <span class="rb-src" id="rb_src">—</span>
+        <span class="rb-arrow">→</span>
+        <span class="rb-dst" id="rb_dst">—</span>
+        <div class="rb-info">
+          <span class="rb-chip" id="rb_km">—</span>
+          <span class="rb-chip" id="rb_min">—</span>
+        </div>
+      </div>
+      <div class="ctx-tags" id="ctx_tags"></div>
+      <div class="breakdown">
+        <div class="bd-title">Fare Breakdown</div>
+        <div id="brows"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end left-col -->
+</main>
+
+<div class="toast" id="toast"><span id="toast-msg"></span></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// CONFIG & CONSTANTS
+// location_category is always 'Urban' — not exposed in UI
+// ═══════════════════════════════════════════════════════════════
+const LOCATION_CATEGORY = 'Urban';
+
+const VEH_CFG = {
+  Bike:    { icon:'🏍', base:15, km:7,  min:1.5, minFare:25,  spd:28,
+             rainSurge:{Sunny:0,Cloudy:.06,Rainy:.25},
+             platforms:['Rapido Bike','Uber Moto','Namma Yatri Bike'] },
+  Economy: { icon:'🛺', base:30, km:13, min:2.5, minFare:45,  spd:22,
+             rainSurge:{Sunny:0,Cloudy:.05,Rainy:.20},
+             platforms:['Ola Auto','Namma Auto','Rapido Auto'] },
+  Premium: { icon:'🚕', base:60, km:18, min:4.0, minFare:90,  spd:30,
+             rainSurge:{Sunny:0,Cloudy:.04,Rainy:.15},
+             platforms:['Uber Go','Ola Prime','Rapido Cab'] },
+  SUV:     { icon:'🚙', base:100,km:24, min:5.5, minFare:150, spd:28,
+             rainSurge:{Sunny:0,Cloudy:.03,Rainy:.12},
+             platforms:['Uber XL','Ola Prime SUV','InDrive XL'] }
+};
+
+// Competitor market base configs (base, per_km, per_min) for market cap
+const MARKET_BASE = {
+  Bike:    { uber:[20,8,1.8],  rapido:[15,6,1.4],  ola:[18,7,1.6],  namma:[12,5,1.2]  },
+  Economy: { uber:[35,14,2.8], rapido:[25,11,2.2], ola:[30,13,2.5], namma:[22,10,2.0] },
+  Premium: { uber:[70,20,4.5], rapido:[55,16,3.5], ola:[65,18,4.0], namma:[50,15,3.2] },
+  SUV:     { uber:[110,26,6.0],rapido:[90,22,5.0], ola:[100,24,5.5],namma:[80,20,4.5] }
+};
+
+const TIME_SURGE   = {Morning:1.20, Afternoon:1.00, Evening:1.28, Night:1.35};
+const TIME_ICONS   = {Morning:'🌅', Afternoon:'☀️', Evening:'🌆', Night:'🌙'};
+const WX_ICONS     = {Sunny:'☀️', Cloudy:'⛅', Rainy:'🌧'};
+const DAY_MULT     = {Weekday:1.0, Weekend:1.08, Holiday:1.15};
+const PAST_DISC    = {5:0, 20:0.02, 60:0.04, 150:0.06};
+
+// Urban location multipliers only
+const LOC_MULT_URBAN = {Bike:1.05, Economy:1.10, Premium:1.15, SUV:1.20};
+
+function getAutoDemandRatio(time, dayType) {
+  const base = {Morning:1.3, Afternoon:1.0, Evening:1.6, Night:1.2}[time] || 1.0;
+  const dayAdj = {Weekday:1.0, Weekend:1.15, Holiday:1.25}[dayType] || 1.0;
+  return Math.min(base * dayAdj, 2.5);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LOCATION DATA — 300+ locations across all major Indian states
+// ═══════════════════════════════════════════════════════════════
+const CITIES = [
+  // ── DELHI / NCR ──
+  {name:'Connaught Place',area:'New Delhi',icon:'🏛',lat:28.6328,lon:77.2197},
+  {name:'India Gate',area:'New Delhi',icon:'🗿',lat:28.6129,lon:77.2295},
+  {name:'Chandni Chowk',area:'Old Delhi',icon:'🏪',lat:28.6506,lon:77.2309},
+  {name:'IGI Airport T3',area:'New Delhi',icon:'✈️',lat:28.5562,lon:77.1000},
+  {name:'Lajpat Nagar',area:'New Delhi',icon:'🛍',lat:28.5697,lon:77.2433},
+  {name:'Saket Select City Walk',area:'New Delhi',icon:'🏬',lat:28.5244,lon:77.2066},
+  {name:'Karol Bagh',area:'New Delhi',icon:'🛒',lat:28.6524,lon:77.1906},
+  {name:'New Delhi Railway Station',area:'New Delhi',icon:'🚉',lat:28.6422,lon:77.2192},
+  {name:'Hazrat Nizamuddin Station',area:'New Delhi',icon:'🚉',lat:28.5890,lon:77.2534},
+  {name:'Anand Vihar ISBT',area:'New Delhi',icon:'🚌',lat:28.6468,lon:77.3162},
+  {name:'Dwarka Sector 21',area:'New Delhi',icon:'🚇',lat:28.5521,lon:77.0595},
+  {name:'Rohini West',area:'New Delhi',icon:'🏘',lat:28.7293,lon:77.1068},
+  {name:'Janakpuri West',area:'New Delhi',icon:'🏙',lat:28.6219,lon:77.0816},
+  {name:'Sarojini Nagar',area:'New Delhi',icon:'🛍',lat:28.5759,lon:77.1950},
+  {name:'Nehru Place',area:'New Delhi',icon:'💻',lat:28.5494,lon:77.2516},
+  // ── GURUGRAM / NOIDA ──
+  {name:'Cyber City',area:'Gurugram',icon:'🏢',lat:28.4944,lon:77.0890},
+  {name:'DLF Cyber Hub',area:'Gurugram',icon:'🍽',lat:28.4950,lon:77.0880},
+  {name:'Sohna Road',area:'Gurugram',icon:'🛣',lat:28.4156,lon:77.0369},
+  {name:'Huda City Centre',area:'Gurugram',icon:'🚇',lat:28.4598,lon:77.0730},
+  {name:'Sector 18 Noida',area:'Noida',icon:'🛍',lat:28.5706,lon:77.3219},
+  {name:'Noida Sector 62',area:'Noida',icon:'💻',lat:28.6271,lon:77.3649},
+  {name:'Greater Noida West',area:'NCR',icon:'🏗',lat:28.4744,lon:77.5040},
+  // ── BENGALURU / KARNATAKA ──
+  {name:'Kempegowda Airport',area:'Bengaluru',icon:'✈️',lat:13.1989,lon:77.7068},
+  {name:'Koramangala 5th Block',area:'Bengaluru',icon:'☕',lat:12.9352,lon:77.6245},
+  {name:'MG Road',area:'Bengaluru',icon:'🛍',lat:12.9757,lon:77.6097},
+  {name:'Indiranagar 100ft Rd',area:'Bengaluru',icon:'🍺',lat:12.9716,lon:77.6411},
+  {name:'Whitefield ITPL',area:'Bengaluru',icon:'💻',lat:12.9698,lon:77.7499},
+  {name:'Electronic City',area:'Bengaluru',icon:'🖥',lat:12.8456,lon:77.6603},
+  {name:'HSR Layout',area:'Bengaluru',icon:'🏘',lat:12.9082,lon:77.6476},
+  {name:'Yelahanka',area:'Bengaluru',icon:'🌿',lat:13.1007,lon:77.5963},
+  {name:'Marathahalli',area:'Bengaluru',icon:'🏢',lat:12.9560,lon:77.7011},
+  {name:'BTM Layout',area:'Bengaluru',icon:'🏙',lat:12.9166,lon:77.6101},
+  {name:'Hebbal',area:'Bengaluru',icon:'🏗',lat:13.0352,lon:77.5970},
+  {name:'Bannerghatta Road',area:'Bengaluru',icon:'🦁',lat:12.8721,lon:77.5960},
+  {name:'Jayanagar',area:'Bengaluru',icon:'🏡',lat:12.9250,lon:77.5938},
+  {name:'Malleshwaram',area:'Bengaluru',icon:'🛒',lat:13.0035,lon:77.5664},
+  {name:'Rajajinagar',area:'Bengaluru',icon:'🏘',lat:12.9899,lon:77.5530},
+  {name:'KR Puram',area:'Bengaluru',icon:'🚉',lat:13.0074,lon:77.6941},
+  {name:'Mysore Road',area:'Bengaluru',icon:'🛣',lat:12.9432,lon:77.5262},
+  {name:'Mysuru City Junction',area:'Mysuru',icon:'🚉',lat:12.2956,lon:76.6394},
+  {name:'Chamundi Hill',area:'Mysuru',icon:'🛕',lat:12.2723,lon:76.6567},
+  {name:'Mangaluru Airport',area:'Mangaluru',icon:'✈️',lat:12.9611,lon:74.8900},
+  {name:'Hubballi Railway Station',area:'Hubballi',icon:'🚉',lat:15.3627,lon:75.1202},
+  // ── HYDERABAD / TELANGANA ──
+  {name:'Rajiv Gandhi Intl Airport',area:'Hyderabad',icon:'✈️',lat:17.2403,lon:78.4294},
+  {name:'HITEC City',area:'Hyderabad',icon:'💻',lat:17.4435,lon:78.3772},
+  {name:'Ameerpet',area:'Hyderabad',icon:'🚇',lat:17.4375,lon:78.4483},
+  {name:'Jubilee Hills',area:'Hyderabad',icon:'🏰',lat:17.4239,lon:78.4071},
+  {name:'Gachibowli',area:'Hyderabad',icon:'🏢',lat:17.4401,lon:78.3489},
+  {name:'Banjara Hills',area:'Hyderabad',icon:'🌳',lat:17.4126,lon:78.4480},
+  {name:'Secunderabad Station',area:'Hyderabad',icon:'🚉',lat:17.4399,lon:78.4983},
+  {name:'Charminar',area:'Hyderabad',icon:'🕌',lat:17.3616,lon:78.4747},
+  {name:'Kukatpally',area:'Hyderabad',icon:'🏘',lat:17.4849,lon:78.3947},
+  {name:'Madhapur',area:'Hyderabad',icon:'🏢',lat:17.4486,lon:78.3908},
+  {name:'LB Nagar',area:'Hyderabad',icon:'🚇',lat:17.3490,lon:78.5479},
+  {name:'Miyapur',area:'Hyderabad',icon:'🚇',lat:17.4957,lon:78.3510},
+  {name:'Uppal',area:'Hyderabad',icon:'🏭',lat:17.4057,lon:78.5590},
+  {name:'Warangal Station',area:'Warangal',icon:'🚉',lat:17.9785,lon:79.5941},
+  // ── ANDHRA PRADESH ──
+  {name:'Vijayawada Junction',area:'Vijayawada',icon:'🚉',lat:16.5167,lon:80.6167},
+  {name:'Visakhapatnam Airport',area:'Visakhapatnam',icon:'✈️',lat:17.7232,lon:83.2248},
+  {name:'Vizag Beach Road',area:'Visakhapatnam',icon:'🌊',lat:17.7159,lon:83.2966},
+  {name:'Rushikonda Beach',area:'Visakhapatnam',icon:'🏖',lat:17.7614,lon:83.3771},
+  {name:'MVP Colony',area:'Visakhapatnam',icon:'🏘',lat:17.7362,lon:83.2979},
+  {name:'Tirupati Airport',area:'Tirupati',icon:'✈️',lat:13.6329,lon:79.5432},
+  {name:'Tirumala Temple',area:'Tirupati',icon:'🛕',lat:13.6833,lon:79.3472},
+  {name:'Nellore Bus Stand',area:'Nellore',icon:'🚌',lat:14.4426,lon:79.9865},
+  {name:'Guntur Junction',area:'Guntur',icon:'🚉',lat:16.3067,lon:80.4365},
+  {name:'Amaravati Capital',area:'Amaravati',icon:'🏛',lat:16.5731,lon:80.3564},
+  // ── TAMIL NADU ──
+  {name:'Chennai Airport',area:'Chennai',icon:'✈️',lat:12.9900,lon:80.1693},
+  {name:'T. Nagar',area:'Chennai',icon:'🛍',lat:13.0418,lon:80.2341},
+  {name:'Anna Nagar',area:'Chennai',icon:'🏡',lat:13.0847,lon:80.2101},
+  {name:'Adyar',area:'Chennai',icon:'🌴',lat:13.0067,lon:80.2561},
+  {name:'Velachery',area:'Chennai',icon:'🏘',lat:12.9785,lon:80.2209},
+  {name:'Sholinganallur IT Corridor',area:'Chennai',icon:'💻',lat:12.9010,lon:80.2279},
+  {name:'Chennai Central Station',area:'Chennai',icon:'🚉',lat:13.0827,lon:80.2707},
+  {name:'Koyambedu Bus Stand',area:'Chennai',icon:'🚌',lat:13.0694,lon:80.1948},
+  {name:'Porur',area:'Chennai',icon:'🏢',lat:13.0340,lon:80.1570},
+  {name:'Perambur',area:'Chennai',icon:'🏭',lat:13.1168,lon:80.2468},
+  {name:'OMR Perungudi',area:'Chennai',icon:'💻',lat:12.9633,lon:80.2408},
+  {name:'Coimbatore Airport',area:'Coimbatore',icon:'✈️',lat:11.0300,lon:77.0434},
+  {name:'RS Puram',area:'Coimbatore',icon:'🏘',lat:11.0066,lon:76.9580},
+  {name:'Madurai Junction',area:'Madurai',icon:'🚉',lat:9.9195,lon:78.1193},
+  {name:'Meenakshi Amman Temple',area:'Madurai',icon:'🛕',lat:9.9195,lon:78.1193},
+  {name:'Tiruchirappalli Airport',area:'Trichy',icon:'✈️',lat:10.7653,lon:78.7086},
+  {name:'Salem Junction',area:'Salem',icon:'🚉',lat:11.6643,lon:78.1460},
+  {name:'Tirunelveli Junction',area:'Tirunelveli',icon:'🚉',lat:8.7139,lon:77.7567},
+  // ── KERALA ──
+  {name:'Cochin International Airport',area:'Kochi',icon:'✈️',lat:10.1520,lon:76.3920},
+  {name:'MG Road Kochi',area:'Kochi',icon:'🛍',lat:9.9312,lon:76.2673},
+  {name:'Kakkanad IT Park',area:'Kochi',icon:'💻',lat:10.0174,lon:76.3509},
+  {name:'Marine Drive Kochi',area:'Kochi',icon:'🌊',lat:9.9649,lon:76.2861},
+  {name:'Ernakulam Junction',area:'Kochi',icon:'🚉',lat:9.9816,lon:76.2999},
+  {name:'Thiruvananthapuram Airport',area:'Thiruvananthapuram',icon:'✈️',lat:8.4842,lon:76.9212},
+  {name:'Technopark Trivandrum',area:'Thiruvananthapuram',icon:'💻',lat:8.5553,lon:76.8811},
+  {name:'Kovalam Beach',area:'Thiruvananthapuram',icon:'🏖',lat:8.3988,lon:76.9786},
+  {name:'Kozhikode Beach',area:'Kozhikode',icon:'🌊',lat:11.2588,lon:75.7804},
+  {name:'Calicut Airport',area:'Kozhikode',icon:'✈️',lat:11.1368,lon:75.9523},
+  {name:'Thrissur Round',area:'Thrissur',icon:'🔔',lat:10.5276,lon:76.2144},
+  {name:'Kannur Airport',area:'Kannur',icon:'✈️',lat:11.9186,lon:75.5477},
+  {name:'Alappuzha Backwaters',area:'Alappuzha',icon:'🚤',lat:9.4981,lon:76.3388},
+  // ── MAHARASHTRA ──
+  {name:'Chhatrapati Shivaji Airport T2',area:'Mumbai',icon:'✈️',lat:19.0896,lon:72.8656},
+  {name:'Bandra Kurla Complex',area:'Mumbai',icon:'🏙',lat:19.0655,lon:72.8679},
+  {name:'Colaba Causeway',area:'Mumbai',icon:'🛍',lat:18.9218,lon:72.8322},
+  {name:'Marine Drive',area:'Mumbai',icon:'🌊',lat:18.9448,lon:72.8236},
+  {name:'Powai Hiranandani',area:'Mumbai',icon:'🏘',lat:19.1197,lon:72.9071},
+  {name:'Andheri West',area:'Mumbai',icon:'🎬',lat:19.1136,lon:72.8697},
+  {name:'Thane West',area:'Mumbai',icon:'🏙',lat:19.2183,lon:72.9781},
+  {name:'Navi Mumbai CBD Belapur',area:'Navi Mumbai',icon:'🌆',lat:19.0214,lon:73.0297},
+  {name:'Dadar',area:'Mumbai',icon:'🚉',lat:19.0176,lon:72.8439},
+  {name:'Borivali West',area:'Mumbai',icon:'🏙',lat:19.2313,lon:72.8572},
+  {name:'Kurla',area:'Mumbai',icon:'🚉',lat:19.0726,lon:72.8793},
+  {name:'Malad West',area:'Mumbai',icon:'🏙',lat:19.1864,lon:72.8484},
+  {name:'Pune Airport',area:'Pune',icon:'✈️',lat:18.5821,lon:73.9197},
+  {name:'Koregaon Park',area:'Pune',icon:'☕',lat:18.5362,lon:73.8940},
+  {name:'Hinjewadi IT Park',area:'Pune',icon:'💻',lat:18.5912,lon:73.7390},
+  {name:'Kothrud',area:'Pune',icon:'🏘',lat:18.5074,lon:73.8077},
+  {name:'Wakad',area:'Pune',icon:'🏢',lat:18.5997,lon:73.7601},
+  {name:'Shivajinagar Pune',area:'Pune',icon:'🚉',lat:18.5308,lon:73.8476},
+  {name:'Hadapsar',area:'Pune',icon:'🏭',lat:18.5018,lon:73.9327},
+  {name:'Nagpur Airport',area:'Nagpur',icon:'✈️',lat:21.0922,lon:79.0472},
+  {name:'Sitabuldi',area:'Nagpur',icon:'🏙',lat:21.1462,lon:79.0801},
+  {name:'Nashik Road Station',area:'Nashik',icon:'🚉',lat:19.9975,lon:73.8278},
+  {name:'Aurangabad Airport',area:'Aurangabad',icon:'✈️',lat:19.8627,lon:75.3981},
+  {name:'Ajanta Caves',area:'Aurangabad',icon:'🏛',lat:20.5519,lon:75.7033},
+  // ── GUJARAT ──
+  {name:'Ahmedabad Airport',area:'Ahmedabad',icon:'✈️',lat:23.0777,lon:72.6345},
+  {name:'GIFT City',area:'Ahmedabad',icon:'🏦',lat:23.1625,lon:72.6824},
+  {name:'CG Road',area:'Ahmedabad',icon:'🛍',lat:23.0310,lon:72.5618},
+  {name:'Maninagar',area:'Ahmedabad',icon:'🏙',lat:22.9922,lon:72.6010},
+  {name:'SG Highway',area:'Ahmedabad',icon:'🛣',lat:23.0395,lon:72.5078},
+  {name:'Kalupur Station',area:'Ahmedabad',icon:'🚉',lat:23.0292,lon:72.5968},
+  {name:'Surat Airport',area:'Surat',icon:'✈️',lat:21.1139,lon:72.7418},
+  {name:'Surat Textile Market',area:'Surat',icon:'🧵',lat:21.1702,lon:72.8311},
+  {name:'Vadodara Airport',area:'Vadodara',icon:'✈️',lat:22.3362,lon:73.2269},
+  {name:'Vadodara Station',area:'Vadodara',icon:'🚉',lat:22.3100,lon:73.1843},
+  {name:'Rajkot Airport',area:'Rajkot',icon:'✈️',lat:22.3096,lon:70.7799},
+  {name:'Bhavnagar Airport',area:'Bhavnagar',icon:'✈️',lat:21.7521,lon:72.1851},
+  // ── RAJASTHAN ──
+  {name:'Jaipur Airport',area:'Jaipur',icon:'✈️',lat:26.8242,lon:75.8122},
+  {name:'Hawa Mahal',area:'Jaipur',icon:'🏯',lat:26.9239,lon:75.8267},
+  {name:'Malviya Nagar Jaipur',area:'Jaipur',icon:'🏘',lat:26.8622,lon:75.7989},
+  {name:'Mansarovar',area:'Jaipur',icon:'🏙',lat:26.8487,lon:75.7606},
+  {name:'Jaipur Junction',area:'Jaipur',icon:'🚉',lat:26.9193,lon:75.7881},
+  {name:'Udaipur Airport',area:'Udaipur',icon:'✈️',lat:24.6177,lon:73.8961},
+  {name:'City Palace Udaipur',area:'Udaipur',icon:'🏯',lat:24.5764,lon:73.6826},
+  {name:'Jodhpur Airport',area:'Jodhpur',icon:'✈️',lat:26.2511,lon:73.0489},
+  {name:'Mehrangarh Fort',area:'Jodhpur',icon:'🏯',lat:26.2980,lon:73.0188},
+  {name:'Ajmer Dargah',area:'Ajmer',icon:'🕌',lat:26.4520,lon:74.6356},
+  {name:'Pushkar Lake',area:'Pushkar',icon:'🏖',lat:26.4899,lon:74.5508},
+  {name:'Kota Junction',area:'Kota',icon:'🚉',lat:25.1788,lon:75.8350},
+  {name:'Bikaner Junction',area:'Bikaner',icon:'🚉',lat:28.0229,lon:73.3119},
+  // ── WEST BENGAL ──
+  {name:'Netaji Subhas Airport',area:'Kolkata',icon:'✈️',lat:22.6547,lon:88.4467},
+  {name:'Salt Lake IT Hub Kolkata',area:'Kolkata',icon:'🖥',lat:22.5838,lon:88.4023},
+  {name:'Park Street',area:'Kolkata',icon:'🎭',lat:22.5511,lon:88.3506},
+  {name:'Howrah Station',area:'Kolkata',icon:'🌉',lat:22.5854,lon:88.2942},
+  {name:'New Town Rajarhat',area:'Kolkata',icon:'🏗',lat:22.6372,lon:88.4645},
+  {name:'Sealdah Station',area:'Kolkata',icon:'🚉',lat:22.5657,lon:88.3704},
+  {name:'New Market',area:'Kolkata',icon:'🛒',lat:22.5637,lon:88.3480},
+  {name:'Esplanade',area:'Kolkata',icon:'🏛',lat:22.5596,lon:88.3497},
+  {name:'Jadavpur',area:'Kolkata',icon:'🎓',lat:22.4990,lon:88.3708},
+  {name:'Dum Dum',area:'Kolkata',icon:'🚇',lat:22.6516,lon:88.3961},
+  {name:'Siliguri Junction',area:'Siliguri',icon:'🚉',lat:26.7182,lon:88.4255},
+  {name:'Darjeeling',area:'Darjeeling',icon:'☕',lat:27.0360,lon:88.2627},
+  // ── UTTAR PRADESH ──
+  {name:'Lucknow Airport',area:'Lucknow',icon:'✈️',lat:26.7606,lon:80.8893},
+  {name:'Hazratganj',area:'Lucknow',icon:'🏙',lat:26.8467,lon:80.9462},
+  {name:'Gomti Nagar',area:'Lucknow',icon:'🏢',lat:26.8600,lon:81.0100},
+  {name:'Lucknow Junction',area:'Lucknow',icon:'🚉',lat:26.8338,lon:80.9169},
+  {name:'Agra Cantonment Station',area:'Agra',icon:'🚉',lat:27.1763,lon:78.0081},
+  {name:'Taj Mahal',area:'Agra',icon:'🕌',lat:27.1751,lon:78.0421},
+  {name:'Varanasi Airport',area:'Varanasi',icon:'✈️',lat:25.4524,lon:82.8593},
+  {name:'Dashashwamedh Ghat',area:'Varanasi',icon:'🛕',lat:25.3076,lon:83.0104},
+  {name:'Prayagraj Junction',area:'Prayagraj',icon:'🚉',lat:25.4484,lon:81.8322},
+  {name:'Mathura Junction',area:'Mathura',icon:'🛕',lat:27.4924,lon:77.6737},
+  {name:'Kanpur Central',area:'Kanpur',icon:'🚉',lat:26.4499,lon:80.3319},
+  {name:'Meerut City Station',area:'Meerut',icon:'🚉',lat:28.9845,lon:77.7064},
+  // ── MADHYA PRADESH ──
+  {name:'Devi Ahilya Airport',area:'Indore',icon:'✈️',lat:22.7219,lon:75.8012},
+  {name:'Vijay Nagar Indore',area:'Indore',icon:'🏙',lat:22.7268,lon:75.8887},
+  {name:'Palasia Square',area:'Indore',icon:'🔵',lat:22.7196,lon:75.8577},
+  {name:'Bhopal Airport',area:'Bhopal',icon:'✈️',lat:23.2875,lon:77.3377},
+  {name:'New Market Bhopal',area:'Bhopal',icon:'🛒',lat:23.2321,lon:77.4312},
+  {name:'Habibganj Station',area:'Bhopal',icon:'🚉',lat:23.2293,lon:77.4384},
+  {name:'Gwalior Junction',area:'Gwalior',icon:'🚉',lat:26.2183,lon:78.1828},
+  {name:'Gwalior Fort',area:'Gwalior',icon:'🏯',lat:26.2235,lon:78.1678},
+  {name:'Jabalpur Junction',area:'Jabalpur',icon:'🚉',lat:23.1796,lon:79.9502},
+  {name:'Ujjain Mahakal Temple',area:'Ujjain',icon:'🛕',lat:23.1828,lon:75.7683},
+  // ── PUNJAB / HARYANA ──
+  {name:'Amritsar Airport',area:'Amritsar',icon:'✈️',lat:31.7096,lon:74.7973},
+  {name:'Golden Temple',area:'Amritsar',icon:'🛕',lat:31.6200,lon:74.8765},
+  {name:'Amritsar Junction',area:'Amritsar',icon:'🚉',lat:31.6339,lon:74.8723},
+  {name:'Ludhiana Junction',area:'Ludhiana',icon:'🚉',lat:30.9100,lon:75.8521},
+  {name:'Chandigarh Airport',area:'Chandigarh',icon:'✈️',lat:30.6735,lon:76.7885},
+  {name:'Sector 17 Chandigarh',area:'Chandigarh',icon:'🏙',lat:30.7410,lon:76.7790},
+  {name:'ISBT Chandigarh',area:'Chandigarh',icon:'🚌',lat:30.7363,lon:76.7927},
+  {name:'Gurugram Rapid Metro',area:'Gurugram',icon:'🚇',lat:28.4595,lon:77.0266},
+  {name:'Faridabad NIT',area:'Faridabad',icon:'🏘',lat:28.4016,lon:77.3122},
+  // ── BIHAR / JHARKHAND ──
+  {name:'Patna Airport',area:'Patna',icon:'✈️',lat:25.5913,lon:85.0879},
+  {name:'Patna Junction',area:'Patna',icon:'🚉',lat:25.6097,lon:85.1399},
+  {name:'Boring Road',area:'Patna',icon:'🛍',lat:25.6177,lon:85.1017},
+  {name:'Ranchi Airport',area:'Ranchi',icon:'✈️',lat:23.3143,lon:85.3217},
+  {name:'Main Road Ranchi',area:'Ranchi',icon:'🏙',lat:23.3441,lon:85.3096},
+  {name:'Dhanbad Junction',area:'Dhanbad',icon:'🚉',lat:23.7957,lon:86.4304},
+  // ── ODISHA ──
+  {name:'Bhubaneswar Airport',area:'Bhubaneswar',icon:'✈️',lat:20.2444,lon:85.8178},
+  {name:'Bhubaneswar Station',area:'Bhubaneswar',icon:'🚉',lat:20.2623,lon:85.8281},
+  {name:'Lingaraj Temple',area:'Bhubaneswar',icon:'🛕',lat:20.2394,lon:85.8338},
+  {name:'Puri Beach',area:'Puri',icon:'🏖',lat:19.7987,lon:85.8272},
+  {name:'Jagannath Temple',area:'Puri',icon:'🛕',lat:19.8046,lon:85.8179},
+  {name:'Cuttack Station',area:'Cuttack',icon:'🚉',lat:20.4624,lon:85.8830},
+  // ── ASSAM / NORTHEAST ──
+  {name:'Guwahati Airport',area:'Guwahati',icon:'✈️',lat:26.1061,lon:91.5859},
+  {name:'Paltan Bazar',area:'Guwahati',icon:'🛒',lat:26.1839,lon:91.7458},
+  {name:'Guwahati Station',area:'Guwahati',icon:'🚉',lat:26.1792,lon:91.7456},
+  {name:'Agartala Airport',area:'Agartala',icon:'✈️',lat:23.8870,lon:91.2404},
+  {name:'Imphal Airport',area:'Imphal',icon:'✈️',lat:24.7599,lon:93.8967},
+  {name:'Shillong City Centre',area:'Shillong',icon:'🌿',lat:25.5788,lon:91.8933},
+  {name:'Dibrugarh Station',area:'Dibrugarh',icon:'🚉',lat:27.4728,lon:95.0142},
+  // ── HIMACHAL PRADESH ──
+  {name:'Shimla Bus Stand',area:'Shimla',icon:'🚌',lat:31.1048,lon:77.1734},
+  {name:'Manali Bus Stand',area:'Manali',icon:'🚌',lat:32.2432,lon:77.1892},
+  {name:'Dharamsala',area:'Dharamsala',icon:'🏔',lat:32.2190,lon:76.3234},
+  // ── UTTARAKHAND ──
+  {name:'Dehradun Airport',area:'Dehradun',icon:'✈️',lat:30.1897,lon:78.1800},
+  {name:'Clock Tower Dehradun',area:'Dehradun',icon:'🕰',lat:30.3165,lon:78.0322},
+  {name:'Haridwar Station',area:'Haridwar',icon:'🚉',lat:29.9457,lon:78.1642},
+  {name:'Rishikesh Bus Stand',area:'Rishikesh',icon:'🚌',lat:30.0869,lon:78.2676},
+  {name:'Kedarnath Temple',area:'Rudraprayag',icon:'🛕',lat:30.7352,lon:79.0669},
+  // ── JAMMU & KASHMIR ──
+  {name:'Srinagar Airport',area:'Srinagar',icon:'✈️',lat:33.9872,lon:74.7742},
+  {name:'Dal Lake',area:'Srinagar',icon:'🛶',lat:34.0836,lon:74.8300},
+  {name:'Lal Chowk',area:'Srinagar',icon:'🏙',lat:34.0858,lon:74.8060},
+  {name:'Jammu Airport',area:'Jammu',icon:'✈️',lat:32.6892,lon:74.8374},
+  // ── GOA ──
+  {name:'Goa Airport Dabolim',area:'Goa',icon:'✈️',lat:15.3808,lon:73.8314},
+  {name:'Calangute Beach',area:'Goa',icon:'🏖',lat:15.5432,lon:73.7537},
+  {name:'Baga Beach',area:'Goa',icon:'🏖',lat:15.5524,lon:73.7512},
+  {name:'Panaji City Centre',area:'Goa',icon:'🏙',lat:15.4989,lon:73.8278},
+  {name:'Anjuna Beach',area:'Goa',icon:'🏖',lat:15.5803,lon:73.7409},
+  {name:'Vasco Da Gama Station',area:'Goa',icon:'🚉',lat:15.3983,lon:73.8161},
+  // ── PUDUCHERRY ──
+  {name:'Puducherry Bus Stand',area:'Puducherry',icon:'🚌',lat:11.9416,lon:79.8083},
+  {name:'Promenade Beach Pondicherry',area:'Puducherry',icon:'🌊',lat:11.9343,lon:79.8380},
+  {name:'Auroville',area:'Puducherry',icon:'🌏',lat:12.0057,lon:79.8116},
+  // ── CHHATTISGARH ──
+  {name:'Raipur Airport',area:'Raipur',icon:'✈️',lat:21.1804,lon:81.7388},
+  {name:'Pandri Raipur',area:'Raipur',icon:'🏙',lat:21.2514,lon:81.6296},
+  {name:'Bilaspur Junction',area:'Bilaspur',icon:'🚉',lat:22.0797,lon:82.1409},
+  // ── TRIPURA / MEGHALAYA ──
+  {name:'Agartala Palace',area:'Agartala',icon:'🏯',lat:23.8315,lon:91.2868},
+  {name:'Shillong Airport',area:'Shillong',icon:'✈️',lat:25.7036,lon:91.9787},
+  // ── ADDITIONAL SOUTH INDIA ──
+  {name:'Bengaluru City Station',area:'Bengaluru',icon:'🚉',lat:12.9776,lon:77.5706},
+  {name:'Yeshwanthpur Junction',area:'Bengaluru',icon:'🚉',lat:13.0213,lon:77.5543},
+  {name:'Shivamogga Town Station',area:'Shivamogga',icon:'🚉',lat:13.9299,lon:75.5681},
+  {name:'Belagavi Airport',area:'Belagavi',icon:'✈️',lat:15.8593,lon:74.6183},
+  {name:'Palakkad Junction',area:'Palakkad',icon:'🚉',lat:10.7867,lon:76.6548},
+  {name:'Vellore Station',area:'Vellore',icon:'🚉',lat:12.9373,lon:79.1328},
+  {name:'Tiruppur',area:'Tiruppur',icon:'🧵',lat:11.1085,lon:77.3411},
+  {name:'Hosur Industrial Area',area:'Hosur',icon:'🏭',lat:12.7409,lon:77.8253},
+  {name:'Hassan Station',area:'Hassan',icon:'🚉',lat:13.0050,lon:76.1003},
+  // ── ADDITIONAL NORTH/CENTRAL ──
+  {name:'Moradabad Junction',area:'Moradabad',icon:'🚉',lat:28.8388,lon:78.7738},
+  {name:'Bareilly Junction',area:'Bareilly',icon:'🚉',lat:28.3670,lon:79.4304},
+  {name:'Gorakhpur Junction',area:'Gorakhpur',icon:'🚉',lat:26.7606,lon:83.3732},
+  {name:'Jhansi Junction',area:'Jhansi',icon:'🚉',lat:25.4484,lon:78.5685},
+  {name:'Rewa Station',area:'Rewa',icon:'🚉',lat:24.5310,lon:81.3043},
+  {name:'Raigarh Station',area:'Raigarh',icon:'🚉',lat:21.8974,lon:83.3950},
+  {name:'Bhilai Steel City',area:'Bhilai',icon:'🏭',lat:21.1938,lon:81.3509},
+  {name:'Korba',area:'Korba',icon:'⚡',lat:22.3595,lon:82.7501},
+  // ── LAKSHADWEEP / ANDAMAN (ferry/port terminals) ──
+  {name:'Portblair Airport',area:'Andaman & Nicobar',icon:'✈️',lat:11.6414,lon:92.7296},
+  {name:'Port Blair Aberdeen Bazar',area:'Andaman & Nicobar',icon:'🏙',lat:11.6234,lon:92.7264},
+];
+
+const ST = {
+  src:{lat:null,lon:null,name:'',chosen:false,results:[],hi:-1,timer:null},
+  dst:{lat:null,lon:null,name:'',chosen:false,results:[],hi:-1,timer:null}
+};
+
+// ═══════════════════════════════════════════════════════════════
+// HAVERSINE DISTANCE
+// ═══════════════════════════════════════════════════════════════
+function hav(la1,lo1,la2,lo2){
+  const R=6371,r=Math.PI/180;
+  const dLa=(la2-la1)*r, dLo=(lo2-lo1)*r;
+  const a=Math.sin(dLa/2)**2+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(dLo/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+function estDur(dist, veh) {
+  const spd = VEH_CFG[veh]?.spd || 22;
+  const traffic = dist < 5 ? 1.4 : dist < 15 ? 1.3 : 1.2;
+  return Math.round((dist / spd) * 60 * traffic);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LOCATION SEARCH
+// ═══════════════════════════════════════════════════════════════
+function onType(side) {
+  clearTimeout(ST[side].timer);
+  ST[side].chosen = false;
+  const q = document.getElementById(side+'_inp').value.trim().toLowerCase();
+  document.getElementById(side+'_clr').classList.toggle('vis', q.length > 0);
+  if (q.length < 2) { closeDrop(side); return; }
+  const matches = CITIES.filter(c=>
+    c.name.toLowerCase().includes(q) ||
+    c.area.toLowerCase().includes(q)
+  ).slice(0,8);
+  ST[side].results = matches;
+  ST[side].hi = -1;
+  if (matches.length) renderDrop(side, matches, q);
+  else showDropMsg(side,'🔍 No results. Try city name or landmark.');
+}
+
+function renderDrop(side, items, q) {
+  const drop = document.getElementById(side+'_drop');
+  drop.innerHTML = items.map((c,i)=>`
+    <div class="ac-item" onmousedown="pickCity('${side}',${i})" id="${side}_item_${i}">
+      <span class="ai-icon">${c.icon}</span>
+      <span class="ai-text">
+        <span class="ai-name">${hl(c.name,q)}</span>
+        <span class="ai-sub">${c.area}</span>
+      </span>
+    </div>`).join('');
+  drop.classList.add('open');
+}
+
+function hl(text, q) {
+  const i = text.toLowerCase().indexOf(q);
+  if (i<0) return text;
+  return text.slice(0,i)+'<strong>'+text.slice(i,i+q.length)+'</strong>'+text.slice(i+q.length);
+}
+
+function showDropMsg(side, msg) {
+  const drop = document.getElementById(side+'_drop');
+  drop.innerHTML = `<div class="ac-msg">${msg}</div>`;
+  drop.classList.add('open');
+}
+
+function closeDrop(side) {
+  document.getElementById(side+'_drop').classList.remove('open');
+}
+
+function pickCity(side, idx) {
+  const c = ST[side].results[idx];
+  if (!c) return;
+  ST[side] = {...ST[side], lat:c.lat, lon:c.lon, name:c.name+', '+c.area, chosen:true};
+  document.getElementById(side+'_inp').value = c.name+', '+c.area;
+  document.getElementById(side+'_clr').classList.add('vis');
+  closeDrop(side);
+  updateDistPill();
+  updateDemandRatio();
+}
+
+function clearField(side) {
+  ST[side] = {lat:null,lon:null,name:'',chosen:false,results:[],hi:-1,timer:null};
+  document.getElementById(side+'_inp').value = '';
+  document.getElementById(side+'_clr').classList.remove('vis');
+  closeDrop(side);
+  document.getElementById('dist_pill').classList.remove('show');
+}
+
+function onKey(e, side) {
+  const items = ST[side].results;
+  if (!items.length) return;
+  if (e.key==='ArrowDown') { ST[side].hi=Math.min(ST[side].hi+1,items.length-1); hiItem(side); e.preventDefault(); }
+  if (e.key==='ArrowUp')   { ST[side].hi=Math.max(ST[side].hi-1,0); hiItem(side); e.preventDefault(); }
+  if (e.key==='Enter' && ST[side].hi>=0) { pickCity(side,ST[side].hi); e.preventDefault(); }
+  if (e.key==='Escape') { closeDrop(side); }
+}
+
+function hiItem(side) {
+  document.querySelectorAll(`#${side}_drop .ac-item`).forEach((el,i)=>{
+    el.classList.toggle('hi', i===ST[side].hi);
+  });
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search-wrap')) { closeDrop('src'); closeDrop('dst'); }
+});
+
+// ═══════════════════════════════════════════════════════════════
+// DISTANCE PILL & DURATION
+// ═══════════════════════════════════════════════════════════════
+function updateDistPill() {
+  if (!ST.src.lat || !ST.dst.lat) return;
+  const dist = hav(ST.src.lat, ST.src.lon, ST.dst.lat, ST.dst.lon);
+  if (dist < 0.05) { toast('Locations too close — try different points'); return; }
+  const veh = document.getElementById('veh_sel').value;
+  const dur = estDur(dist, veh);
+  document.getElementById('dp_km').textContent = dist.toFixed(1);
+  document.getElementById('dp_min').textContent = dur;
+  document.getElementById('dp_veh_lbl').textContent = (VEH_CFG[veh]?.icon||'🚗')+' '+veh;
+  document.getElementById('dist_pill').classList.add('show');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DEMAND RATIO
+// ═══════════════════════════════════════════════════════════════
+function updateDemandRatio() {
+  const time = document.querySelector('input[name="time"]:checked')?.value || 'Afternoon';
+  const dayType = document.getElementById('day_type')?.value || 'Weekday';
+  const ratio = getAutoDemandRatio(time, dayType);
+  document.getElementById('demand_ratio_label').textContent = ratio.toFixed(2)+'×';
+  const pct = Math.min((ratio/2.5)*100, 100);
+  const fill = document.getElementById('drb_fill');
+  fill.style.width = pct+'%';
+  fill.style.background = ratio>2?'var(--acc-dark)':ratio>1.5?'var(--acc)':ratio>1.2?'#f59e0b':'var(--green)';
+}
+
+document.querySelectorAll('input[name="time"]').forEach(r=>r.addEventListener('change',()=>{
+  updateDemandRatio(); updateDistPill();
+}));
+document.getElementById('day_type').addEventListener('change', updateDemandRatio);
+updateDemandRatio();
+
+// ═══════════════════════════════════════════════════════════════
+// VEHICLE CHANGE
+// ═══════════════════════════════════════════════════════════════
+function onVehChange() {
+  const veh = document.getElementById('veh_sel').value;
+  document.getElementById('veh_icon').textContent = VEH_CFG[veh]?.icon || '🚗';
+  renderPricingTags(veh);
+  updateDistPill();
+}
+
+function renderPricingTags(veh) {
+  const cfg = VEH_CFG[veh] || VEH_CFG.Economy;
+  const wx = document.querySelector('input[name="wx"]:checked')?.value || 'Sunny';
+  const rs = cfg.rainSurge[wx];
+  document.getElementById('veh_pricing').innerHTML = `
+    <div class="vp-tag">Base ₹${cfg.base}</div>
+    <div class="vp-tag active">₹${cfg.km}/km</div>
+    <div class="vp-tag">₹${cfg.min}/min</div>
+    <div class="vp-tag">Min ₹${cfg.minFare}</div>
+    ${rs>0?`<div class="vp-tag">Rain +${(rs*100).toFixed(0)}%</div>`:''}`;
+}
+
+document.querySelectorAll('input[name="wx"]').forEach(r=>r.addEventListener('change',()=>{
+  renderPricingTags(document.getElementById('veh_sel').value);
+}));
+renderPricingTags('Economy');
+
+// ═══════════════════════════════════════════════════════════════
+// RATING INPUT
+// ═══════════════════════════════════════════════════════════════
+function onRatingChange(v) {
+  v = Math.max(1.0, Math.min(5.0, parseFloat(v)||4.3));
+  const badge = document.getElementById('rating_badge');
+  badge.className = 'rating-badge';
+  if (v>=4.5) { badge.classList.add('great'); badge.textContent='Excellent'; }
+  else if (v>=4.0) { badge.classList.add('great'); badge.textContent='Good'; }
+  else if (v>=3.5) { badge.classList.add('avg'); badge.textContent='Average'; }
+  else { badge.classList.add('low'); badge.textContent='Low'; }
+  const stars = document.getElementById('star_display');
+  const full = Math.floor(v); const half = (v-full)>=0.3;
+  stars.innerHTML = Array.from({length:5},(_, i)=>{
+    if (i<full) return '⭐';
+    if (i===full && half) return '⭐';
+    return '<span style="opacity:.2">⭐</span>';
+  }).join('');
+}
+onRatingChange(4.3);
+
+// ═══════════════════════════════════════════════════════════════
+// MARKET AVERAGE (for cap)
+// ═══════════════════════════════════════════════════════════════
+function calcMarketAvg(veh, dist, dur, timeSurge) {
+  const mb = MARKET_BASE[veh] || MARKET_BASE.Economy;
+  const prices = Object.values(mb).map(([b,km,mn]) => (b + km*dist + mn*dur) * timeSurge);
+  return prices.reduce((a,b)=>a+b,0) / prices.length;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CONTROLLED SURGE (additive, clamped 1.0–2.0)
+// ═══════════════════════════════════════════════════════════════
+function computeControlledSurge(veh, time, wx, dayType, demRatio, rating) {
+  const timeMult   = TIME_SURGE[time] || 1.0;
+  const wxVal      = VEH_CFG[veh]?.rainSurge[wx] || 0;
+  const dayMult    = DAY_MULT[dayType] || 1.0;
+  const locMult    = LOC_MULT_URBAN[veh] || 1.0;
+
+  let demMult = 1.0;
+  if (demRatio>2.0)      demMult=1.5;
+  else if (demRatio>1.5) demMult=1.3;
+  else if (demRatio>1.2) demMult=1.15;
+
+  let ratPrem = 1.0;
+  if (rating>=4.7)      ratPrem=1.08;
+  else if (rating>=4.3) ratPrem=1.04;
+  else if (rating>=3.9) ratPrem=1.00;
+  else if (rating>=3.5) ratPrem=0.97;
+  else                  ratPrem=0.94;
+
+  const timeExtra    = (timeMult - 1) * 0.40;
+  const demandExtra  = (demMult  - 1) * 0.50;
+  const dayExtra     = (dayMult  - 1) * 0.30;
+  const locExtra     = (locMult  - 1) * 0.20;
+  const ratingExtra  = (ratPrem  - 1) * 0.15;
+  const weatherExtra = wxVal          * 0.35;
+
+  const surge = 1.0 + timeExtra + demandExtra + dayExtra + locExtra + ratingExtra + weatherExtra;
+  return { surge: Math.max(1.0, Math.min(2.0, surge)), demMult, ratPrem };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// OFFLINE FARE ENGINE
+// ═══════════════════════════════════════════════════════════════
+function calcFareOffline(dist, veh, time, wx, loy, rating, dayType, pastRides) {
+  const cfg = VEH_CFG[veh] || VEH_CFG.Economy;
+  const dur = estDur(dist, veh);
+
+  // Distance fare (tapered)
+  const df = cfg.km * Math.min(dist,8)
+           + (dist>8  ? (Math.min(dist,20)-8)  * cfg.km * 0.92 : 0)
+           + (dist>20 ? (Math.min(dist,40)-20) * cfg.km * 0.85 : 0)
+           + (dist>40 ? (dist-40)               * cfg.km * 0.78 : 0);
+
+  const tf      = cfg.min * dur;
+  const bf      = cfg.base;
+  const rawBase = Math.max(bf + df + tf, cfg.minFare);
+
+  const demRatio = getAutoDemandRatio(time, dayType);
+  const {surge: totalSurge, demMult, ratPrem} = computeControlledSurge(veh, time, wx, dayType, demRatio, rating);
+
+  const fareBeforeCap = rawBase * totalSurge;
+
+  // Market cap
+  const timeSurge  = TIME_SURGE[time] || 1.0;
+  const marketAvg  = calcMarketAvg(veh, dist, dur, timeSurge);
+  const afterSurge = Math.min(fareBeforeCap, marketAvg * 1.15);
+
+  // Discounts
+  const loyDisc  = {Gold:.10, Silver:.05, Regular:.0}[loy] || 0;
+  const rideDisc = PAST_DISC[parseInt(pastRides)] || 0;
+  const totalDisc = Math.min(loyDisc + rideDisc, 0.15);
+  const discAmt   = Math.round(afterSurge * totalDisc);
+  const fin       = Math.round(afterSurge * (1 - totalDisc));
+
+  const tier = fin<=200?'Budget': fin<=350?'Standard': fin<=600?'Premium': 'Luxury';
+  const tierProbs = {Budget:0.05, Standard:0.05, Premium:0.05, Luxury:0.05};
+  tierProbs[tier] = 0.75;
+
+  return {
+    dist, dur,
+    distFare:Math.round(df), timeFare:Math.round(tf), baseFare:Math.round(bf),
+    rawBase:Math.round(rawBase), demMult, timeMult:timeSurge, demRatio:demRatio.toFixed(2),
+    totalSurge:Math.round(totalSurge*100)/100,
+    afterSurge:Math.round(afterSurge), loyDisc, rideDisc, discAmt, fin,
+    tier, tierProbs, veh, time, wx, loy, rating, dayType, fromAPI:false
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MARKET COMPARISON
+// ═══════════════════════════════════════════════════════════════
+function getMarketComparison(fin, veh, dist, time) {
+  const timeSurge = TIME_SURGE[time] || 1.0;
+  const dur       = estDur(dist, veh);
+  const mb        = MARKET_BASE[veh] || MARKET_BASE.Economy;
+
+  const uber   = Math.round(Math.max((mb.uber[0]   + mb.uber[1]*dist   + mb.uber[2]*dur)   * timeSurge, VEH_CFG[veh].minFare * 1.1));
+  const rapido = Math.round(Math.max((mb.rapido[0] + mb.rapido[1]*dist + mb.rapido[2]*dur) * timeSurge, VEH_CFG[veh].minFare * 0.9));
+  const ola    = Math.round(Math.max((mb.ola[0]    + mb.ola[1]*dist    + mb.ola[2]*dur)    * timeSurge, VEH_CFG[veh].minFare));
+  const namma  = Math.round(Math.max((mb.namma[0]  + mb.namma[1]*dist  + mb.namma[2]*dur)  * (timeSurge>1.2?timeSurge*0.9:1.0), VEH_CFG[veh].minFare * 0.8));
+
+  return { uber, rapido, ola, namma, ours:fin };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PREDICT
+// ═══════════════════════════════════════════════════════════════
+async function predict() {
+  if (!ST.src.lat||!ST.src.lon) { toast('Please select a source from the suggestions'); return; }
+  if (!ST.dst.lat||!ST.dst.lon) { toast('Please select a destination from the suggestions'); return; }
+  const dist = hav(ST.src.lat,ST.src.lon,ST.dst.lat,ST.dst.lon);
+  if (dist<0.05) { toast('Locations are too close — try different points'); return; }
+
+  const btn = document.getElementById('pbtn');
+  btn.classList.add('loading');
+
+  const veh        = document.getElementById('veh_sel').value;
+  const time       = document.querySelector('input[name="time"]:checked').value;
+  const wx         = document.querySelector('input[name="wx"]:checked').value;
+  const loy        = document.getElementById('loyalty').value;
+  const dayType    = document.getElementById('day_type').value;
+  const pastRides  = document.getElementById('past_rides').value;
+  const rating     = Math.max(1.0, Math.min(5.0, parseFloat(document.getElementById('avg_rating').value)||4.3));
+
+  // Always compute offline — no API controls in UI
+  const result = calcFareOffline(dist, veh, time, wx, loy, rating, dayType, pastRides);
+
+  renderResult(result);
+  btn.classList.remove('loading');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER RESULT
+// ═══════════════════════════════════════════════════════════════
+function renderResult(r) {
+  document.getElementById('idle_v').style.display = 'none';
+  document.getElementById('res_v').style.display = 'block';
+
+  document.getElementById('ph_source').textContent = '⚡ Smart Fare Calculator';
+  document.getElementById('ph_amt').textContent = r.fin;
+  document.getElementById('ph_surge').textContent = (typeof r.totalSurge==='number' ? r.totalSurge.toFixed(2) : r.totalSurge) + '×';
+  document.getElementById('ph_tier').textContent = '🏷 '+r.tier+' Ride';
+  document.getElementById('ph_note').textContent = `${r.veh} · ${r.time} · ${r.wx} · ${r.dayType} · Demand ${r.demRatio}×`;
+
+  // Tier probabilities
+  const tiers = ['Budget','Standard','Premium','Luxury'];
+  document.getElementById('tier_probs').innerHTML = tiers.map(t=>`
+    <div class="tp-item${t===r.tier?' tp-active':''}">${t} ${r.tierProbs?Math.round((r.tierProbs[t]||0)*100)+'%':''}</div>
+  `).join('');
+
+  // Route bar
+  document.getElementById('rb_src').textContent = ST.src.name;
+  document.getElementById('rb_dst').textContent = ST.dst.name;
+  document.getElementById('rb_km').textContent  = '📏 '+r.dist.toFixed(1)+' km';
+  document.getElementById('rb_min').textContent = '⏱ '+r.dur+' min';
+
+  // Context tags
+  document.getElementById('ctx_tags').innerHTML = `
+    <div class="ctx-tag ctx-tag-time">${TIME_ICONS[r.time]} ${r.time}</div>
+    <div class="ctx-tag ctx-tag-wx">${WX_ICONS[r.wx]} ${r.wx}</div>
+    <div class="ctx-tag ctx-tag-veh">${VEH_CFG[r.veh]?.icon||'🚗'} ${r.veh}</div>
+    <div class="ctx-tag ctx-tag-loy">🎖 ${r.loy}</div>
+    <div class="ctx-tag ctx-tag-rat">⭐ ${r.rating?.toFixed(1)||'—'}</div>
+    <div class="ctx-tag ctx-tag-time">📅 ${r.dayType}</div>`;
+
+  // Minimal breakdown — key rows only
+  const rows = [
+    {k:'Surge Multiplier (controlled)',v:(typeof r.totalSurge==='number'?r.totalSurge.toFixed(2):r.totalSurge)+'×',c:'bv-acc'},
+    r.discAmt>0?{k:'Discount ('+r.loy+' + Past Rides)',v:'−₹'+r.discAmt,c:'bv-g'}:null,
+    {k:'🏷 Final Predicted Fare',v:'₹'+r.fin,c:'bv-total'},
+  ].filter(Boolean);
+
+  document.getElementById('brows').innerHTML = rows.map(row=>`
+    <div class="brow">
+      <span class="bv-label">${row.k}</span>
+      <span class="bv-val ${row.c}">${row.v}</span>
+    </div>`).join('');
+
+  document.getElementById('rcard').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════
+let toastTimer;
+function toast(msg) {
+  clearTimeout(toastTimer);
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
